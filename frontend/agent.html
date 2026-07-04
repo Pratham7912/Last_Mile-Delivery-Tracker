@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Dashboard | Last-Mile Tracker</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">🚚 Logistics Agent Portal</div>
+            <nav>
+                <span class="user-badge" id="username-badge">Loading Agent...</span>
+                <button class="btn btn-secondary" id="logout-btn">Log Out</button>
+            </nav>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Left Panel: Agent Status & Profile -->
+            <div class="glass-card">
+                <h3 style="margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <span>👤</span> Duty Status
+                </h3>
+
+                <div style="margin-bottom: 20px;">
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 4px;">Assigned Zone</p>
+                    <p id="agent-zone" style="font-weight: 600; font-size: 1.1rem; color: var(--color-info);">-</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="agent-status-select">Set Availability Status</label>
+                    <select id="agent-status-select" style="font-weight: 600;">
+                        <option value="available" style="color: var(--color-success);">Available</option>
+                        <option value="busy" style="color: var(--color-warning);">Busy</option>
+                        <option value="offline" style="color: var(--text-secondary);">Offline</option>
+                    </select>
+                </div>
+
+                <div style="font-size: 0.85rem; color: var(--text-secondary); background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 12px; border-radius: 8px; margin-top: 20px;">
+                    💡 Changing status to <strong>Available</strong> makes you eligible for automatic assignment of orders within your assigned zone.
+                </div>
+            </div>
+
+            <!-- Right Panel: Assigned Shipments -->
+            <div class="glass-card span-2">
+                <h3 style="margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <span>📦</span> Assigned Deliveries
+                </h3>
+
+                <div id="shipments-empty" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                    No shipments assigned to you at the moment. Keep status "Available" to receive tasks.
+                </div>
+
+                <div class="table-wrapper" id="shipments-table-wrapper" style="display: none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Pickup Address</th>
+                                <th>Drop Address</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shipments-list-body">
+                            <!-- Dynamic Content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Drawer/Modal for Status Transitions -->
+    <div class="modal" id="action-modal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                <h3 style="font-weight: 600;">Update Shipment Status</h3>
+                <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;" id="close-action-modal">✕</button>
+            </div>
+
+            <div style="margin-bottom: 20px; font-size: 0.95rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 16px; border-radius: 8px;">
+                <p style="margin-bottom: 8px;"><strong>Order ID:</strong> <span id="modal-order-id" style="color: var(--color-accent); font-family: monospace;">-</span></p>
+                <p style="margin-bottom: 8px;"><strong>Current Status:</strong> <span id="modal-current-status" style="font-weight: 600;">-</span></p>
+                <p style="margin-bottom: 8px;"><strong>Pickup address:</strong> <span id="modal-pickup-addr" style="color: var(--text-secondary);">-</span></p>
+                <p><strong>Drop address:</strong> <span id="modal-drop-addr" style="color: var(--text-secondary);">-</span></p>
+            </div>
+
+            <div class="form-group">
+                <label for="status-notes">Status Update Notes / Remarks (Optional)</label>
+                <textarea id="status-notes" rows="3" placeholder="e.g. Package collected from sender / Customer was not present at site"></textarea>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 12px;" id="action-buttons-container">
+                <!-- Action buttons will be injected dynamically based on current status -->
+            </div>
+            
+            <h4 style="font-weight: 600; margin: 24px 0 12px 0; border-top: 1px solid var(--border-color); padding-top: 20px;">History Log</h4>
+            <div class="timeline" id="modal-timeline">
+                <!-- Timeline items -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifier -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('access_token');
+            const userJson = localStorage.getItem('user');
+
+            if (!token || !userJson) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const user = JSON.parse(userJson);
+            document.getElementById('username-badge').textContent = `👤 ${user.username} (Agent)`;
+
+            // Toast Alert Helper
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                if (type === 'error') toast.style.borderLeftColor = 'var(--color-danger)';
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.remove();
+                }, 4000);
+            }
+
+            // Fetch Agent Profile (assigned zone & availability)
+            async function fetchAgentProfile() {
+                try {
+                    const response = await fetch('/api/auth/agent/profile', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!response.ok) throw new Error("Could not load agent profile details.");
+
+                    const profile = await response.json();
+                    document.getElementById('agent-zone').textContent = profile.assigned_zone_name;
+                    document.getElementById('agent-status-select').value = profile.availability_status;
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // Toggle Agent Status Listener
+            const statusSelect = document.getElementById('agent-status-select');
+            statusSelect.addEventListener('change', async () => {
+                const status = statusSelect.value;
+                try {
+                    const response = await fetch('/api/auth/agent/status', {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ availability_status: status })
+                    });
+
+                    if (!response.ok) throw new Error("Failed to update status.");
+                    showToast(`Status updated to ${status.toUpperCase()} successfully.`);
+                } catch (e) {
+                    showToast(e.message, 'error');
+                    // Revert UI change
+                    fetchAgentProfile();
+                }
+            });
+
+            // Fetch Assigned Shipments
+            async function fetchAssignedShipments() {
+                try {
+                    const response = await fetch('/api/orders', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!response.ok) throw new Error("Could not fetch assigned shipments.");
+
+                    const orders = await response.json();
+                    const emptyEl = document.getElementById('shipments-empty');
+                    const tableWrapper = document.getElementById('shipments-table-wrapper');
+                    const tbody = document.getElementById('shipments-list-body');
+
+                    // Filter out Draft orders (agents only care about active/completed assignments)
+                    const activeOrders = orders.filter(o => o.current_status !== 'Draft');
+
+                    if (activeOrders.length === 0) {
+                        emptyEl.style.display = 'block';
+                        tableWrapper.style.display = 'none';
+                        return;
+                    }
+
+                    emptyEl.style.display = 'none';
+                    tableWrapper.style.display = 'block';
+                    tbody.innerHTML = '';
+
+                    activeOrders.forEach(o => {
+                        const tr = document.createElement('tr');
+                        
+                        let badgeClass = 'badge-placed';
+                        const status = o.current_status.toLowerCase();
+                        if (status === 'picked up') badgeClass = 'badge-picked';
+                        else if (status === 'in transit') badgeClass = 'badge-transit';
+                        else if (status === 'out for delivery') badgeClass = 'badge-delivering';
+                        else if (status === 'delivered') badgeClass = 'badge-delivered';
+                        else if (status === 'failed') badgeClass = 'badge-failed';
+
+                        tr.innerHTML = `
+                            <td style="font-family: monospace; font-size: 0.85rem; color: #818cf8;">#${o._id.substring(0,8)}...</td>
+                            <td>${o.pickup_address} (${o.pickup_pincode})</td>
+                            <td>${o.drop_address} (${o.drop_pincode})</td>
+                            <td>${o.order_type} (${o.payment_type})</td>
+                            <td><span class="badge ${badgeClass}">${o.current_status}</span></td>
+                            <td>
+                                <button class="btn btn-primary action-btn" data-id="${o._id}" style="padding: 6px 12px; font-size: 0.8rem;">Manage</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+
+                    document.querySelectorAll('.action-btn').forEach(btn => {
+                        btn.addEventListener('click', () => openActionModal(btn.dataset.id));
+                    });
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // Open Action Modal
+            async function openActionModal(orderId) {
+                try {
+                    const response = await fetch(`/api/orders/${orderId}/tracking`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!response.ok) throw new Error("Could not load details.");
+
+                    const order = await response.json();
+
+                    document.getElementById('modal-order-id').textContent = order._id;
+                    document.getElementById('modal-current-status').textContent = order.current_status;
+                    document.getElementById('modal-pickup-addr').textContent = `${order.pickup_address} (${order.pickup_pincode})`;
+                    document.getElementById('modal-drop-addr').textContent = `${order.drop_address} (${order.drop_pincode})`;
+                    document.getElementById('status-notes').value = '';
+
+                    const currentStatus = order.current_status;
+                    const btnContainer = document.getElementById('action-buttons-container');
+                    btnContainer.innerHTML = '';
+
+                    // Generate appropriate buttons based on state transitions
+                    if (currentStatus === 'Placed') {
+                        btnContainer.appendChild(createTransitionButton('Picked Up', 'btn-primary', 'Mark as Picked Up 📦'));
+                    } else if (currentStatus === 'Picked Up') {
+                        btnContainer.appendChild(createTransitionButton('In Transit', 'btn-primary', 'Start Transit 🚚'));
+                    } else if (currentStatus === 'In Transit') {
+                        btnContainer.appendChild(createTransitionButton('Out for Delivery', 'btn-primary', 'Mark Out for Delivery 🛵'));
+                    } else if (currentStatus === 'Out for Delivery') {
+                        const row = document.createElement('div');
+                        row.style.display = 'flex';
+                        row.style.gap = '12px';
+                        
+                        const successBtn = createTransitionButton('Delivered', 'btn-primary', 'Delivered ✅');
+                        successBtn.style.flex = '2';
+                        
+                        const failBtn = createTransitionButton('Failed', 'btn-danger', 'Failed Delivery ❌');
+                        failBtn.style.flex = '1';
+
+                        row.appendChild(successBtn);
+                        row.appendChild(failBtn);
+                        btnContainer.appendChild(row);
+                    } else {
+                        // Completed or Failed - no action transitions
+                        const p = document.createElement('p');
+                        p.style.color = 'var(--text-secondary)';
+                        p.style.fontStyle = 'italic';
+                        p.style.textAlign = 'center';
+                        p.textContent = "This shipment is in a final status. No further updates are permitted.";
+                        btnContainer.appendChild(p);
+                    }
+
+                    // Render Timeline
+                    const timeline = document.getElementById('modal-timeline');
+                    timeline.innerHTML = '';
+                    const history = order.status_history || [];
+                    history.forEach((h, index) => {
+                        const item = document.createElement('div');
+                        item.className = 'timeline-item';
+                        
+                        let dotClass = 'timeline-dot';
+                        if (index === history.length - 1) {
+                            if (h.status === 'Delivered') dotClass += ' success';
+                            else if (h.status === 'Failed') dotClass += ' danger';
+                            else dotClass += ' active';
+                        }
+                        
+                        const date = new Date(h.timestamp).toLocaleString();
+                        const actorStr = h.actor_role === 'system' ? 'Auto Engine' : `${h.actor_name} (${h.actor_role.toUpperCase()})`;
+
+                        item.innerHTML = `
+                            <div class="${dotClass}"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-time">${date}</div>
+                                <div class="timeline-title">${h.status}</div>
+                                <div class="timeline-desc">
+                                    <span style="font-size: 0.75rem; color: #a5b4fc; background: rgba(99,102,241,0.1); padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 4px;">By: ${actorStr}</span><br>
+                                    ${h.notes || 'No description provided.'}
+                                </div>
+                            </div>
+                        `;
+                        timeline.appendChild(item);
+                    });
+
+                    document.getElementById('action-modal').classList.add('active');
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            function createTransitionButton(statusName, btnClass, btnText) {
+                const btn = document.createElement('button');
+                btn.className = `btn ${btnClass}`;
+                btn.textContent = btnText;
+                btn.addEventListener('click', () => submitStatusTransition(statusName));
+                return btn;
+            }
+
+            // Submit Status Transition Update
+            async function submitStatusTransition(newStatus) {
+                const orderId = document.getElementById('modal-order-id').textContent;
+                const notes = document.getElementById('status-notes').value;
+
+                try {
+                    const response = await fetch(`/api/orders/${orderId}/status`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ status: newStatus, notes })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.detail || "Failed to update shipment status.");
+
+                    showToast(`Shipment transitioned to ${newStatus.toUpperCase()}`);
+                    document.getElementById('action-modal').classList.remove('active');
+                    
+                    // Reload data
+                    fetchAssignedShipments();
+                    fetchAgentProfile(); // status might automatically change from busy back to available on Delivered/Failed
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // Close Action Modal
+            document.getElementById('close-action-modal').addEventListener('click', () => {
+                document.getElementById('action-modal').classList.remove('active');
+            });
+
+            // Log Out button action
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            });
+
+            // Initial calls
+            fetchAgentProfile();
+            fetchAssignedShipments();
+        });
+    </script>
+</body>
+</html>

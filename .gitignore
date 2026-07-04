@@ -1,0 +1,28 @@
+# Python Virtual Environment
+venv/
+.venv/
+env/
+ENV/
+
+# Sensitive environment files
+.env
+
+# Python Caches & Compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Logging and scratch files
+*.log
+scratch/
+
+# IDE / Editor Configurations
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp

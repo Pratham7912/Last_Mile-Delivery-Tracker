@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Logistics Control Panel</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-family: var(--font-main);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.02);
+        }
+        .tab-btn.active {
+            color: var(--color-accent);
+            background: rgba(99, 102, 241, 0.1);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .filter-bar {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.02);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            align-items: flex-end;
+        }
+        .filter-group {
+            flex: 1;
+            min-width: 150px;
+        }
+        .filter-group label {
+            margin-bottom: 4px;
+            font-size: 0.8rem;
+        }
+        .filter-group select, .filter-group input {
+            padding: 8px 12px;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">🚚 Logistics Control Panel (Admin)</div>
+            <nav>
+                <span class="user-badge" id="username-badge">Loading Admin...</span>
+                <button class="btn btn-secondary" id="logout-btn">Log Out</button>
+            </nav>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="shipments-tab">📦 Shipments Control</button>
+            <button class="tab-btn" data-tab="config-tab">⚙️ Logistics Configuration</button>
+            <button class="tab-btn" data-tab="agents-tab">🛵 Courier Operations</button>
+        </div>
+
+        <!-- TAB 1: SHIPMENTS CONTROL -->
+        <div class="tab-content active" id="shipments-tab">
+            <div class="glass-card" style="margin-bottom: 24px;">
+                <h3 style="margin-bottom: 16px; font-weight: 600;">Active Shipment Grid</h3>
+                
+                <!-- Filter bar -->
+                <div class="filter-bar">
+                    <div class="filter-group">
+                        <label for="filter-status">Filter by Status</label>
+                        <select id="filter-status">
+                            <option value="">-- All Statuses --</option>
+                            <option value="Draft">Draft</option>
+                            <option value="Placed">Placed</option>
+                            <option value="Picked Up">Picked Up</option>
+                            <option value="In Transit">In Transit</option>
+                            <option value="Out for Delivery">Out for Delivery</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Failed">Failed</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-zone">Filter by Zone</label>
+                        <select id="filter-zone">
+                            <option value="">-- All Zones --</option>
+                            <!-- Injected dynamically -->
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-agent">Filter by Agent</label>
+                        <select id="filter-agent">
+                            <option value="">-- All Agents --</option>
+                            <option value="unassigned">Unassigned Only</option>
+                            <!-- Injected dynamically -->
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" id="apply-filters-btn" style="padding: 8px 20px; font-size: 0.85rem; height: 38px;">
+                        Apply Filters
+                    </button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Client ID</th>
+                                <th>Route (Zone)</th>
+                                <th>Weight</th>
+                                <th>Tariff</th>
+                                <th>Status</th>
+                                <th>Assigned Agent</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-orders-body">
+                            <!-- Injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: LOGISTICS CONFIGURATION -->
+        <div class="tab-content" id="config-tab">
+            <div class="dashboard-grid">
+                <!-- Zone Configuration Panel -->
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 16px; font-weight: 600;">Delivery Zones</h3>
+                    
+                    <form id="zone-form" style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);">
+                        <div class="form-group">
+                            <label for="zone-name">Zone Name</label>
+                            <input type="text" id="zone-name" required placeholder="e.g. North Zone">
+                        </div>
+                        <div class="form-group">
+                            <label for="zone-pincodes">Pin Codes (comma separated)</label>
+                            <textarea id="zone-pincodes" rows="3" required placeholder="e.g. 110001, 110002, 110003"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Save Zone</button>
+                    </form>
+
+                    <h4 style="margin-bottom: 12px; font-weight: 600;">Registered Zones</h4>
+                    <div id="zones-list" style="display: flex; flex-direction: column; gap: 8px;">
+                        <!-- Injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- Rate Card & COD Configurations -->
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 16px; font-weight: 600;">Tariff Matrix</h3>
+                    
+                    <form id="rate-form" style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="form-group">
+                                <label for="rate-order-type">Order Type</label>
+                                <select id="rate-order-type" required>
+                                    <option value="B2C">B2C</option>
+                                    <option value="B2B">B2B</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="rate-relation">Relation</label>
+                                <select id="rate-relation" required>
+                                    <option value="intra">Intra-Zone</option>
+                                    <option value="inter">Inter-Zone</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="rate-amount">Rate per kg ($)</label>
+                            <input type="number" id="rate-amount" step="0.01" min="0.1" required placeholder="30.00">
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Save Tariff Card</button>
+                    </form>
+
+                    <h4 style="margin-bottom: 12px; font-weight: 600;">Current Tariffs</h4>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Relation</th>
+                                    <th>Rate / kg</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rates-table-body">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 16px; font-weight: 600;">COD Cash Surcharge</h3>
+                    
+                    <form id="surcharge-form" style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);">
+                        <div class="form-group">
+                            <label for="surcharge-order-type">Order Type</label>
+                            <select id="surcharge-order-type" required>
+                                <option value="B2C">B2C</option>
+                                <option value="B2B">B2B</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="surcharge-amount">COD Surcharge Fee ($)</label>
+                            <input type="number" id="surcharge-amount" step="0.01" min="0" required placeholder="15.00">
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Save COD Surcharge</button>
+                    </form>
+
+                    <h4 style="margin-bottom: 12px; font-weight: 600;">Surcharges Configured</h4>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Order Type</th>
+                                    <th>COD Fee</th>
+                                </tr>
+                            </thead>
+                            <tbody id="surcharge-table-body">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: COURIER OPERATIONS -->
+        <div class="tab-content" id="agents-tab">
+            <div class="glass-card">
+                <h3 style="margin-bottom: 16px; font-weight: 600;">Delivery Agents Register</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Assigned Zone</th>
+                                <th>Status</th>
+                                <th>Location (GPS)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-agents-body">
+                            <!-- Dynamic -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Management Modal (Order override & Agent assignment) -->
+    <div class="modal" id="order-mgmt-modal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                <h3 style="font-weight: 600;">Logistics Command Actions</h3>
+                <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;" id="close-mgmt-modal">✕</button>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 16px; border-radius: 8px; margin-bottom: 24px; font-size: 0.95rem;">
+                <p style="margin-bottom: 6px;"><strong>Order ID:</strong> <span id="mgmt-order-id" style="color: var(--color-accent); font-family: monospace;">-</span></p>
+                <p style="margin-bottom: 6px;"><strong>Pickup Zone:</strong> <span id="mgmt-pickup-zone">-</span> &nbsp;|&nbsp; <strong>Drop Zone:</strong> <span id="mgmt-drop-zone">-</span></p>
+                <p><strong>Status:</strong> <span id="mgmt-current-status" style="font-weight: 600;">-</span></p>
+            </div>
+
+            <!-- Action 1: Status Override -->
+            <div style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);">
+                <h4 style="font-weight: 600; margin-bottom: 12px; font-size: 1rem; color: var(--color-warning);">Force Status Override (Admin Bypass)</h4>
+                <div style="display: flex; gap: 12px;">
+                    <div style="flex: 2;">
+                        <select id="mgmt-status-override">
+                            <option value="Draft">Draft</option>
+                            <option value="Placed">Placed</option>
+                            <option value="Picked Up">Picked Up</option>
+                            <option value="In Transit">In Transit</option>
+                            <option value="Out for Delivery">Out for Delivery</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Failed">Failed</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                        <button class="btn btn-danger" style="width:100%; padding: 10px;" id="override-status-btn">Override</button>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top:12px; margin-bottom:0;">
+                    <label for="override-notes">Override Reason / Audit Remarks</label>
+                    <input type="text" id="override-notes" placeholder="e.g. Admin override due to incorrect status entry by courier.">
+                </div>
+            </div>
+
+            <!-- Action 2: Courier Assignment -->
+            <div>
+                <h4 style="font-weight: 600; margin-bottom: 12px; font-size: 1rem; color: var(--color-success);">Agent Allocation</h4>
+                <div style="display: flex; flex-direction: column; gap: 16px;">
+                    <div style="display: flex; gap: 12px; align-items: flex-end;">
+                        <div style="flex: 2;">
+                            <label for="mgmt-agent-assign">Select Courier Agent</label>
+                            <select id="mgmt-agent-assign">
+                                <option value="">-- Choose Agent --</option>
+                                <!-- Injected dynamically -->
+                            </select>
+                        </div>
+                        <div style="flex: 1;">
+                            <button class="btn btn-primary" style="width:100%; padding: 10px;" id="assign-agent-btn">Assign Manually</button>
+                        </div>
+                    </div>
+                    <div style="text-align: center; color: var(--text-secondary); font-size: 0.9rem; font-weight: 500;">— OR —</div>
+                    <button class="btn btn-primary" id="auto-assign-btn" style="width: 100%; background: linear-gradient(135deg, var(--color-info), var(--color-accent));">
+                        ⚡ Trigger Proximity Auto-Assignment
+                    </button>
+                </div>
+            </div>
+            
+            <h4 style="font-weight: 600; margin: 24px 0 12px 0; border-top: 1px solid var(--border-color); padding-top: 20px;">Tracking History Audit Log</h4>
+            <div class="timeline" id="mgmt-timeline">
+                <!-- Timeline items -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifier -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('access_token');
+            const userJson = localStorage.getItem('user');
+
+            if (!token || !userJson) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const user = JSON.parse(userJson);
+            if (user.role !== 'admin') {
+                window.location.href = 'index.html'; // Kick out non-admins
+                return;
+            }
+
+            document.getElementById('username-badge').textContent = `👑 Admin Portal`;
+
+            // State Cache
+            let zonesCache = [];
+            let agentsCache = [];
+
+            // Toast Alert Helper
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                if (type === 'error') toast.style.borderLeftColor = 'var(--color-danger)';
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.remove();
+                }, 4000);
+            }
+
+            // Tab Switching Logic
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabButtons.forEach(b => b.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+
+                    btn.classList.add('active');
+                    const tabId = btn.dataset.tab;
+                    document.getElementById(tabId).classList.add('active');
+
+                    // Fetch appropriate tab-specific configurations on load
+                    if (tabId === 'config-tab') {
+                        fetchConfigurations();
+                    } else if (tabId === 'agents-tab') {
+                        fetchAgentsList();
+                    } else {
+                        fetchSystemOrders();
+                    }
+                });
+            });
+
+            // --- FETCH DATA HELPERS ---
+            async function fetchSystemMetadata() {
+                try {
+                    // Fetch Zones list
+                    const zoneResponse = await fetch('/api/admin/zones', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (zoneResponse.ok) {
+                        zonesCache = await zoneResponse.json();
+                        populateZoneFilters();
+                    }
+
+                    // Fetch Agents list
+                    const agentResponse = await fetch('/api/admin/agents', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (agentResponse.ok) {
+                        agentsCache = await agentResponse.json();
+                        populateAgentFilters();
+                    }
+                } catch (e) {
+                    console.error("Error loading system metadata", e);
+                }
+            }
+
+            function populateZoneFilters() {
+                const filterZone = document.getElementById('filter-zone');
+                filterZone.innerHTML = '<option value="">-- All Zones --</option>';
+                zonesCache.forEach(z => {
+                    const opt = document.createElement('option');
+                    opt.value = z._id;
+                    opt.textContent = z.name;
+                    filterZone.appendChild(opt);
+                });
+            }
+
+            function populateAgentFilters() {
+                const filterAgent = document.getElementById('filter-agent');
+                filterAgent.innerHTML = `
+                    <option value="">-- All Agents --</option>
+                    <option value="unassigned">Unassigned Only</option>
+                `;
+                agentsCache.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a.user_id;
+                    opt.textContent = `${a.name} (${a.availability_status})`;
+                    filterAgent.appendChild(opt);
+                });
+            }
+
+            // Fetch System Orders
+            async function fetchSystemOrders() {
+                const status = document.getElementById('filter-status').value;
+                const zone = document.getElementById('filter-zone').value;
+                const agent = document.getElementById('filter-agent').value;
+
+                let url = `/api/admin/orders?`;
+                if (status) url += `status=${status}&`;
+                if (zone) url += `zone=${zone}&`;
+                if (agent) url += `agent=${agent}&`;
+
+                try {
+                    const response = await fetch(url, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!response.ok) throw new Error("Failed to load system shipments.");
+
+                    const orders = await response.json();
+                    const tbody = document.getElementById('admin-orders-body');
+                    tbody.innerHTML = '';
+
+                    orders.forEach(o => {
+                        const tr = document.createElement('tr');
+                        
+                        let badgeClass = 'badge-draft';
+                        const statusVal = o.current_status.toLowerCase();
+                        if (statusVal === 'placed') badgeClass = 'badge-placed';
+                        else if (statusVal === 'picked up') badgeClass = 'badge-picked';
+                        else if (statusVal === 'in transit') badgeClass = 'badge-transit';
+                        else if (statusVal === 'out for delivery') badgeClass = 'badge-delivering';
+                        else if (statusVal === 'delivered') badgeClass = 'badge-delivered';
+                        else if (statusVal === 'failed') badgeClass = 'badge-failed';
+
+                        // Resolve agent name
+                        let agentName = "Unassigned";
+                        if (o.agent_id) {
+                            const cached = agentsCache.find(a => a.user_id === o.agent_id);
+                            agentName = cached ? cached.name : "Assigned";
+                        }
+
+                        tr.innerHTML = `
+                            <td style="font-family: monospace; font-size: 0.8rem; color: #818cf8;">#${o._id.substring(0,8)}...</td>
+                            <td style="font-family: monospace; font-size: 0.8rem;">${o.customer_id.substring(0,8)}...</td>
+                            <td>${o.charge_breakdown.pickup_zone || 'Unknown'} ➜ ${o.charge_breakdown.drop_zone || 'Unknown'}</td>
+                            <td>${o.billable_weight} kg</td>
+                            <td style="font-weight:600;">$${o.charge_breakdown.total.toFixed(2)}</td>
+                            <td><span class="badge ${badgeClass}">${o.current_status}</span></td>
+                            <td style="font-weight: 500; color: ${agentName === 'Unassigned' ? 'var(--text-secondary)' : 'var(--color-info)'};">${agentName}</td>
+                            <td>
+                                <button class="btn btn-secondary mgmt-btn" data-id="${o._id}" style="padding: 6px 12px; font-size: 0.8rem;">Manage</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+
+                    // Bind management click actions
+                    document.querySelectorAll('.mgmt-btn').forEach(btn => {
+                        btn.addEventListener('click', () => openManagementModal(btn.dataset.id));
+                    });
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // Apply Filters button click
+            document.getElementById('apply-filters-btn').addEventListener('click', fetchSystemOrders);
+
+            // Fetch Configurations List (Zones, Rates, Surcharges)
+            async function fetchConfigurations() {
+                try {
+                    // Zones Configuration list
+                    const zoneResponse = await fetch('/api/admin/zones', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (zoneResponse.ok) {
+                        const zones = await zoneResponse.json();
+                        const zonesDiv = document.getElementById('zones-list');
+                        zonesDiv.innerHTML = '';
+                        zones.forEach(z => {
+                            const card = document.createElement('div');
+                            card.style.background = 'rgba(255,255,255,0.02)';
+                            card.style.border = '1px solid var(--border-color)';
+                            card.style.borderRadius = '8px';
+                            card.style.padding = '12px';
+                            card.innerHTML = `
+                                <p style="font-weight: 600; color: var(--color-info); margin-bottom: 4px;">📍 ${z.name}</p>
+                                <p style="font-size: 0.8rem; color: var(--text-secondary); word-break: break-all;"><strong>Pincodes:</strong> ${z.pincodes.join(', ')}</p>
+                            `;
+                            zonesDiv.appendChild(card);
+                        });
+                    }
+
+                    // Rates Configuration list
+                    const rateResponse = await fetch('/api/admin/rate-cards', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (rateResponse.ok) {
+                        const rates = await rateResponse.json();
+                        const tbody = document.getElementById('rates-table-body');
+                        tbody.innerHTML = '';
+                        rates.forEach(r => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td><span class="badge" style="background: rgba(99,102,241,0.15); color: #818cf8;">${r.order_type}</span></td>
+                                <td style="text-transform: capitalize;">${r.zone_relation} Relation</td>
+                                <td style="font-weight: 600; color: var(--color-success);">$${r.rate.toFixed(2)}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+
+                    // Surcharges Configuration list
+                    const surchargeResponse = await fetch('/api/admin/cod-surcharges', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (surchargeResponse.ok) {
+                        const surcharges = await surchargeResponse.json();
+                        const tbody = document.getElementById('surcharge-table-body');
+                        tbody.innerHTML = '';
+                        surcharges.forEach(s => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td><span class="badge" style="background: rgba(6,182,212,0.15); color: #22d3ee;">${s.order_type}</span></td>
+                                <td style="font-weight: 600; color: var(--color-success);">$${s.surcharge_amount.toFixed(2)}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // Create/Update Zone Submit
+            document.getElementById('zone-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('zone-name').value;
+                const pincodeInput = document.getElementById('zone-pincodes').value;
+                const pincodes = pincodeInput.split(',').map(p => p.trim()).filter(p => p.length > 0);
+
+                try {
+                    const response = await fetch('/api/admin/zones', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ name, pincodes })
+                    });
+
+                    if (!response.ok) throw new Error("Failed to register zone.");
+                    showToast(`Zone "${name}" updated successfully.`);
+                    document.getElementById('zone-form').reset();
+                    fetchConfigurations();
+                    fetchSystemMetadata(); // refresh cache
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            // Create/Update Rate Submit
+            document.getElementById('rate-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const order_type = document.getElementById('rate-order-type').value;
+                const zone_relation = document.getElementById('rate-relation').value;
+                const rate = parseFloat(document.getElementById('rate-amount').value);
+
+                try {
+                    const response = await fetch('/api/admin/rate-cards', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ order_type, zone_relation, rate })
+                    });
+
+                    if (!response.ok) throw new Error("Failed to configure base tariff rate.");
+                    showToast("Base rate cards updated.");
+                    document.getElementById('rate-form').reset();
+                    fetchConfigurations();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            // Create/Update Surcharge Submit
+            document.getElementById('surcharge-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const order_type = document.getElementById('surcharge-order-type').value;
+                const surcharge_amount = parseFloat(document.getElementById('surcharge-amount').value);
+
+                try {
+                    const response = await fetch('/api/admin/cod-surcharge', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ order_type, surcharge_amount })
+                    });
+
+                    if (!response.ok) throw new Error("Failed to configure COD fee.");
+                    showToast("COD surcharges updated.");
+                    document.getElementById('surcharge-form').reset();
+                    fetchConfigurations();
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            // Fetch Courier Agents Register
+            async function fetchAgentsList() {
+                try {
+                    const response = await fetch('/api/admin/agents', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!response.ok) throw new Error("Failed to fetch couriers.");
+
+                    const agents = await response.json();
+                    const tbody = document.getElementById('admin-agents-body');
+                    tbody.innerHTML = '';
+
+                    agents.forEach(a => {
+                        const tr = document.createElement('tr');
+                        
+                        let badgeClass = 'badge-draft';
+                        const statusVal = a.availability_status.toLowerCase();
+                        if (statusVal === 'available') badgeClass = 'badge-delivered';
+                        else if (statusVal === 'busy') badgeClass = 'badge-transit';
+
+                        const loc = a.current_location ? `${a.current_location.lat.toFixed(4)}, ${a.current_location.lng.toFixed(4)}` : "No GPS log";
+
+                        tr.innerHTML = `
+                            <td style="font-weight:600;">${a.name}</td>
+                            <td>${a.email || 'courier@logistics.com'}</td>
+                            <td>${a.assigned_zone_name}</td>
+                            <td><span class="badge ${badgeClass}">${a.availability_status}</span></td>
+                            <td style="font-family: monospace; font-size:0.85rem; color:var(--color-info);">${loc}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // --- MANAGEMENT MODAL LOGIC ---
+            async function openManagementModal(orderId) {
+                try {
+                    const response = await fetch(`/api/orders/${orderId}/tracking`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!response.ok) throw new Error("Failed to load details.");
+
+                    const order = await response.json();
+
+                    document.getElementById('mgmt-order-id').textContent = order._id;
+                    document.getElementById('mgmt-pickup-zone').textContent = order.charge_breakdown.pickup_zone || 'Unknown';
+                    document.getElementById('mgmt-drop-zone').textContent = order.charge_breakdown.drop_zone || 'Unknown';
+                    document.getElementById('mgmt-current-status').textContent = order.current_status;
+                    document.getElementById('mgmt-status-override').value = order.current_status;
+                    document.getElementById('override-notes').value = '';
+
+                    // Populate agent selector
+                    const select = document.getElementById('mgmt-agent-assign');
+                    select.innerHTML = '<option value="">-- Choose Agent --</option>';
+                    agentsCache.forEach(a => {
+                        const opt = document.createElement('option');
+                        opt.value = a.user_id;
+                        opt.textContent = `${a.name} (Status: ${a.availability_status.toUpperCase()} | Zone: ${a.assigned_zone_name})`;
+                        if (order.agent_id === a.user_id) opt.selected = true;
+                        select.appendChild(opt);
+                    });
+
+                    // Render timeline auditing logs
+                    const timeline = document.getElementById('mgmt-timeline');
+                    timeline.innerHTML = '';
+                    const history = order.status_history || [];
+                    history.forEach((h, index) => {
+                        const item = document.createElement('div');
+                        item.className = 'timeline-item';
+                        
+                        let dotClass = 'timeline-dot';
+                        if (index === history.length - 1) {
+                            if (h.status === 'Delivered') dotClass += ' success';
+                            else if (h.status === 'Failed') dotClass += ' danger';
+                            else dotClass += ' active';
+                        }
+                        
+                        const date = new Date(h.timestamp).toLocaleString();
+                        const actorStr = h.actor_role === 'system' ? 'Auto Engine' : `${h.actor_name} (${h.actor_role.toUpperCase()})`;
+
+                        item.innerHTML = `
+                            <div class="${dotClass}"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-time">${date}</div>
+                                <div class="timeline-title">${h.status}</div>
+                                <div class="timeline-desc">
+                                    <span style="font-size: 0.75rem; color: #a5b4fc; background: rgba(99,102,241,0.1); padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 4px;">By: ${actorStr}</span><br>
+                                    ${h.notes || 'No description provided.'}
+                                </div>
+                            </div>
+                        `;
+                        timeline.appendChild(item);
+                    });
+
+                    document.getElementById('order-mgmt-modal').classList.add('active');
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // Close management modal
+            document.getElementById('close-mgmt-modal').addEventListener('click', () => {
+                document.getElementById('order-mgmt-modal').classList.remove('active');
+            });
+
+            // Action: Override Status
+            document.getElementById('override-status-btn').addEventListener('click', async () => {
+                const orderId = document.getElementById('mgmt-order-id').textContent;
+                const statusVal = document.getElementById('mgmt-status-override').value;
+                const notesInput = document.getElementById('override-notes').value;
+                const notes = notesInput || "Manual administrative status override.";
+
+                try {
+                    const response = await fetch(`/api/orders/${orderId}/status`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ status: statusVal, notes })
+                    });
+
+                    if (!response.ok) {
+                        const data = await response.json();
+                        throw new Error(data.detail || "Failed to override status.");
+                    }
+
+                    showToast("Order status overridden successfully.");
+                    document.getElementById('order-mgmt-modal').classList.remove('active');
+                    
+                    fetchSystemOrders();
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            // Action: Assign Agent Manually
+            document.getElementById('assign-agent-btn').addEventListener('click', async () => {
+                const orderId = document.getElementById('mgmt-order-id').textContent;
+                const agentId = document.getElementById('mgmt-agent-assign').value;
+
+                if (!agentId) {
+                    showToast("Please choose an agent to assign.", "error");
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/orders/${orderId}/assign`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ agent_id: agentId })
+                    });
+
+                    if (!response.ok) {
+                        const data = await response.json();
+                        throw new Error(data.detail || "Manual assignment failed.");
+                    }
+
+                    const resData = await response.json();
+                    showToast(`Courier ${resData.assigned_agent} allocated successfully.`);
+                    document.getElementById('order-mgmt-modal').classList.remove('active');
+                    
+                    fetchSystemOrders();
+                    fetchSystemMetadata(); // refresh agents availability state
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            // Action: Proximity Auto-Assign Agent
+            document.getElementById('auto-assign-btn').addEventListener('click', async () => {
+                const orderId = document.getElementById('mgmt-order-id').textContent;
+
+                try {
+                    const response = await fetch(`/api/orders/${orderId}/assign?auto=true`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+
+                    if (!response.ok) {
+                        const data = await response.json();
+                        throw new Error(data.detail || "Auto-assignment failed.");
+                    }
+
+                    const resData = await response.json();
+                    showToast(`Proximity system allocated agent: ${resData.assigned_agent}.`);
+                    document.getElementById('order-mgmt-modal').classList.remove('active');
+                    
+                    fetchSystemOrders();
+                    fetchSystemMetadata(); // refresh agents availability state
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            // Log Out action
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            });
+
+            // Initial Bootstrap calls
+            fetchSystemMetadata();
+            fetchSystemOrders();
+        });
+    </script>
+</body>
+</html>

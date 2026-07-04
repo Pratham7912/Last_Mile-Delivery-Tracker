@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard | Last-Mile Tracker</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">🚚 Logistics Client Portal</div>
+            <nav>
+                <span class="user-badge" id="username-badge">Loading User...</span>
+                <button class="btn btn-secondary" id="logout-btn">Log Out</button>
+            </nav>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Left Side: Order Booking Estimator -->
+            <div class="glass-card">
+                <h3 style="margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <span>📦</span> Book New Shipment
+                </h3>
+
+                <form id="order-form">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="form-group">
+                            <label for="pickup_pincode">Pickup Pin Code</label>
+                            <input type="text" id="pickup_pincode" required placeholder="e.g. 110001" pattern="\d{5,6}">
+                        </div>
+                        <div class="form-group">
+                            <label for="drop_pincode">Drop Pin Code</label>
+                            <input type="text" id="drop_pincode" required placeholder="e.g. 400001" pattern="\d{5,6}">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pickup_address">Pickup Address</label>
+                        <textarea id="pickup_address" required rows="2" placeholder="Street address, building, apartment"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="drop_address">Drop Address</label>
+                        <textarea id="drop_address" required rows="2" placeholder="Street address, building, apartment"></textarea>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px;">
+                        <div class="form-group">
+                            <label for="length">Len (cm)</label>
+                            <input type="number" id="length" required min="1" placeholder="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="width">Wid (cm)</label>
+                            <input type="number" id="width" required min="1" placeholder="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="height">Hgt (cm)</label>
+                            <input type="number" id="height" required min="1" placeholder="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="weight">Wgt (kg)</label>
+                            <input type="number" id="weight" step="0.01" required min="0.01" placeholder="1.5">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="form-group">
+                            <label for="order_type">Order Type</label>
+                            <select id="order_type" required>
+                                <option value="B2C" selected>B2C (Retail)</option>
+                                <option value="B2B">B2B (Enterprise)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="payment_type">Payment Type</label>
+                            <select id="payment_type" required>
+                                <option value="Prepaid" selected>Prepaid</option>
+                                <option value="COD">COD (Cash on Delivery)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                        Calculate Delivery Charge
+                    </button>
+                </form>
+
+                <!-- Charge estimation breakdown wrapper -->
+                <div id="breakdown-container" style="display: none;">
+                    <div class="breakdown-card">
+                        <h4 style="margin-bottom: 12px; font-weight: 600; color: var(--color-accent);">Est. Charge Breakdown</h4>
+                        <div class="breakdown-row">
+                            <span>Pickup Zone</span>
+                            <span id="breakdown-pickup-zone">-</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span>Drop Zone</span>
+                            <span id="breakdown-drop-zone">-</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span>Relation</span>
+                            <span id="breakdown-relation" style="text-transform: capitalize;">-</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span>Weight Used (Billable)</span>
+                            <span id="breakdown-weight">-</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span>Base Rate Applied</span>
+                            <span id="breakdown-rate">-</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span>COD Surcharge</span>
+                            <span id="breakdown-surcharge">-</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span>Total Delivery Charge</span>
+                            <span id="breakdown-total" style="color: var(--color-success); font-size: 1.2rem;">$0.00</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 12px;">
+                        <button type="button" class="btn btn-secondary" style="flex: 1;" id="cancel-booking-btn">Cancel</button>
+                        <button type="button" class="btn btn-primary" style="flex: 2;" id="confirm-booking-btn">Confirm & Book Order</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Order History & Tracking -->
+            <div class="glass-card span-2">
+                <h3 style="margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <span>📋</span> Shipment Log
+                </h3>
+
+                <div id="orders-list-empty" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                    No shipments booked yet. Fill the form on the left to request a quote.
+                </div>
+
+                <div class="table-wrapper" id="orders-table-wrapper" style="display: none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Destination</th>
+                                <th>Type</th>
+                                <th>Weight</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-list-body">
+                            <!-- Dynamic Content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for tracking order -->
+    <div class="modal" id="tracking-modal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                <h3 style="font-weight: 600;">Delivery Tracking</h3>
+                <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;" id="close-tracking-modal">✕</button>
+            </div>
+            
+            <div style="margin-bottom: 20px; font-size: 0.9rem;">
+                <p style="margin-bottom: 6px;"><strong>Order ID:</strong> <span id="track-order-id" style="color: var(--color-accent); font-family: monospace;">-</span></p>
+                <p style="margin-bottom: 6px;"><strong>From Pincode:</strong> <span id="track-pickup-pincode">-</span> &nbsp;|&nbsp; <strong>To Pincode:</strong> <span id="track-drop-pincode">-</span></p>
+                <p><strong>Pickup Address:</strong> <span id="track-pickup-address" style="color: var(--text-secondary);">-</span></p>
+                <p><strong>Drop Address:</strong> <span id="track-drop-address" style="color: var(--text-secondary);">-</span></p>
+            </div>
+
+            <h4 style="font-weight: 600; margin-bottom: 10px;">Tracking History</h4>
+            <div class="timeline" id="tracking-timeline">
+                <!-- Timeline items injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Rescheduling Failed order -->
+    <div class="modal" id="reschedule-modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                <h3 style="font-weight: 600;">Reschedule Order</h3>
+                <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;" id="close-reschedule-modal">✕</button>
+            </div>
+            
+            <form id="reschedule-form">
+                <input type="hidden" id="reschedule-order-id">
+                <div class="form-group">
+                    <label for="new_date">Select New Delivery Date</label>
+                    <input type="date" id="new_date" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    Submit Reschedule Request
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast notifier -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('access_token');
+            const userJson = localStorage.getItem('user');
+
+            if (!token || !userJson) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const user = JSON.parse(userJson);
+            document.getElementById('username-badge').textContent = `👤 ${user.username} (Customer)`;
+
+            // Toast Alert Helper
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                if (type === 'error') toast.style.borderLeftColor = 'var(--color-danger)';
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.remove();
+                }, 4000);
+            }
+
+            // Set date input min restriction (cannot reschedule in past or today)
+            const today = new Date();
+            today.setDate(today.getDate() + 1);
+            const tomorrowStr = today.toISOString().split('T')[0];
+            document.getElementById('new_date').min = tomorrowStr;
+
+            // State variable to hold active draft order ID
+            let currentDraftOrderId = null;
+
+            // Load Shipments History
+            async function fetchOrderHistory() {
+                try {
+                    const response = await fetch('/api/orders', {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+
+                    if (!response.ok) throw new Error("Could not fetch order history.");
+
+                    const orders = await response.json();
+                    
+                    const emptyEl = document.getElementById('orders-list-empty');
+                    const tableWrapper = document.getElementById('orders-table-wrapper');
+                    const tbody = document.getElementById('orders-list-body');
+
+                    if (orders.length === 0) {
+                        emptyEl.style.display = 'block';
+                        tableWrapper.style.display = 'none';
+                        return;
+                    }
+
+                    emptyEl.style.display = 'none';
+                    tableWrapper.style.display = 'block';
+                    tbody.innerHTML = '';
+
+                    orders.forEach(o => {
+                        const tr = document.createElement('tr');
+                        
+                        let badgeClass = 'badge-draft';
+                        const status = o.current_status.toLowerCase();
+                        if (status === 'placed') badgeClass = 'badge-placed';
+                        else if (status === 'picked up') badgeClass = 'badge-picked';
+                        else if (status === 'in transit') badgeClass = 'badge-transit';
+                        else if (status === 'out for delivery') badgeClass = 'badge-delivering';
+                        else if (status === 'delivered') badgeClass = 'badge-delivered';
+                        else if (status === 'failed') badgeClass = 'badge-failed';
+
+                        // Check if we show tracking or reschedule
+                        let actionButtons = `<button class="btn btn-secondary track-btn" data-id="${o._id}" style="padding: 6px 12px; font-size: 0.8rem;">Track</button>`;
+                        if (o.current_status === 'Failed') {
+                            actionButtons += ` <button class="btn btn-danger reschedule-btn" data-id="${o._id}" style="padding: 6px 12px; font-size: 0.8rem; margin-left:4px;">Reschedule</button>`;
+                        }
+
+                        tr.innerHTML = `
+                            <td style="font-family: monospace; font-size: 0.8rem; color: #818cf8;">#${o._id.substring(0,8)}...</td>
+                            <td>${o.pickup_pincode} ➜ ${o.drop_pincode}</td>
+                            <td>${o.order_type} (${o.payment_type})</td>
+                            <td>${o.billable_weight} kg</td>
+                            <td style="font-weight:600; color:var(--text-primary);">$${o.charge_breakdown.total.toFixed(2)}</td>
+                            <td><span class="badge ${badgeClass}">${o.current_status}</span></td>
+                            <td>${actionButtons}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+
+                    // Bind Event listeners to table elements dynamically
+                    document.querySelectorAll('.track-btn').forEach(btn => {
+                        btn.addEventListener('click', () => openTrackingModal(btn.dataset.id));
+                    });
+
+                    document.querySelectorAll('.reschedule-btn').forEach(btn => {
+                        btn.addEventListener('click', () => openRescheduleModal(btn.dataset.id));
+                    });
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // Estimator Submission
+            const orderForm = document.getElementById('order-form');
+            const breakdownContainer = document.getElementById('breakdown-container');
+
+            orderForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const pickup_pincode = document.getElementById('pickup_pincode').value;
+                const drop_pincode = document.getElementById('drop_pincode').value;
+                const pickup_address = document.getElementById('pickup_address').value;
+                const drop_address = document.getElementById('drop_address').value;
+                const length = parseFloat(document.getElementById('length').value);
+                const width = parseFloat(document.getElementById('width').value);
+                const height = parseFloat(document.getElementById('height').value);
+                const actual_weight = parseFloat(document.getElementById('weight').value);
+                const order_type = document.getElementById('order_type').value;
+                const payment_type = document.getElementById('payment_type').value;
+
+                try {
+                    // Create draft order
+                    const response = await fetch('/api/orders', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                            pickup_pincode, drop_pincode, pickup_address, drop_address,
+                            length, width, height, actual_weight, order_type, payment_type
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.detail || "Error creating shipment estimate.");
+
+                    currentDraftOrderId = data._id;
+
+                    // Display details
+                    const cb = data.charge_breakdown;
+                    document.getElementById('breakdown-pickup-zone').textContent = cb.pickup_zone;
+                    document.getElementById('breakdown-drop-zone').textContent = cb.drop_zone;
+                    document.getElementById('breakdown-relation').textContent = cb.relation;
+                    
+                    const wtUsed = cb.billable_weight === cb.actual_weight ? `Actual (${cb.actual_weight}kg)` : `Volumetric (${cb.volumetric_weight}kg)`;
+                    document.getElementById('breakdown-weight').textContent = wtUsed;
+                    document.getElementById('breakdown-rate').textContent = `$${cb.base_rate.toFixed(2)}/kg`;
+                    document.getElementById('breakdown-surcharge').textContent = `$${cb.cod_surcharge.toFixed(2)}`;
+                    document.getElementById('breakdown-total').textContent = `$${cb.total.toFixed(2)}`;
+
+                    // Disable inputs and form while draft is pending
+                    toggleFormInputs(true);
+                    breakdownContainer.style.display = 'block';
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            function toggleFormInputs(disable) {
+                const inputs = orderForm.querySelectorAll('input, textarea, select, button[type="submit"]');
+                inputs.forEach(el => el.disabled = disable);
+            }
+
+            // Cancel Draft Booking Action
+            document.getElementById('cancel-booking-btn').addEventListener('click', () => {
+                // Just clear state and re-enable inputs
+                currentDraftOrderId = null;
+                breakdownContainer.style.display = 'none';
+                toggleFormInputs(false);
+                showToast("Booking request cancelled.");
+            });
+
+            // Confirm Booking Action
+            document.getElementById('confirm-booking-btn').addEventListener('click', async () => {
+                if (!currentDraftOrderId) return;
+
+                try {
+                    const response = await fetch(`/api/orders/${currentDraftOrderId}/confirm`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+
+                    if (!response.ok) throw new Error("Could not confirm order.");
+
+                    showToast("Shipment booked successfully!");
+                    orderForm.reset();
+                    breakdownContainer.style.display = 'none';
+                    toggleFormInputs(false);
+                    currentDraftOrderId = null;
+
+                    // Reload historical listing
+                    fetchOrderHistory();
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            // Open Tracking Timeline Modal
+            async function openTrackingModal(orderId) {
+                try {
+                    const response = await fetch(`/api/orders/${orderId}/tracking`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+
+                    if (!response.ok) throw new Error("Failed to load tracking data.");
+
+                    const order = await response.json();
+
+                    document.getElementById('track-order-id').textContent = order._id;
+                    document.getElementById('track-pickup-pincode').textContent = order.pickup_pincode;
+                    document.getElementById('track-drop-pincode').textContent = order.drop_pincode;
+                    document.getElementById('track-pickup-address').textContent = order.pickup_address;
+                    document.getElementById('track-drop-address').textContent = order.drop_address;
+
+                    const timeline = document.getElementById('tracking-timeline');
+                    timeline.innerHTML = '';
+
+                    const history = order.status_history || [];
+                    
+                    history.forEach((h, index) => {
+                        const item = document.createElement('div');
+                        item.className = 'timeline-item';
+                        
+                        let dotClass = 'timeline-dot';
+                        if (index === history.length - 1) {
+                            if (h.status === 'Delivered') dotClass += ' success';
+                            else if (h.status === 'Failed') dotClass += ' danger';
+                            else dotClass += ' active';
+                        }
+
+                        const date = new Date(h.timestamp).toLocaleString();
+                        const actorStr = h.actor_role === 'system' ? 'Auto Engine' : `${h.actor_name} (${h.actor_role.toUpperCase()})`;
+
+                        item.innerHTML = `
+                            <div class="${dotClass}"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-time">${date}</div>
+                                <div class="timeline-title">${h.status}</div>
+                                <div class="timeline-desc">
+                                    <span style="font-size: 0.75rem; color: #a5b4fc; background: rgba(99,102,241,0.1); padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 4px;">By: ${actorStr}</span><br>
+                                    ${h.notes || 'No description provided.'}
+                                </div>
+                            </div>
+                        `;
+                        timeline.appendChild(item);
+                    });
+
+                    document.getElementById('tracking-modal').classList.add('active');
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            }
+
+            // Close tracking modal
+            document.getElementById('close-tracking-modal').addEventListener('click', () => {
+                document.getElementById('tracking-modal').classList.remove('active');
+            });
+
+            // Open Reschedule Modal
+            function openRescheduleModal(orderId) {
+                document.getElementById('reschedule-order-id').value = orderId;
+                document.getElementById('reschedule-modal').classList.add('active');
+            }
+
+            // Close Reschedule Modal
+            document.getElementById('close-reschedule-modal').addEventListener('click', () => {
+                document.getElementById('reschedule-modal').classList.remove('active');
+            });
+
+            // Reschedule Form Submit
+            document.getElementById('reschedule-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const orderId = document.getElementById('reschedule-order-id').value;
+                const new_date = document.getElementById('new_date').value;
+
+                try {
+                    const response = await fetch(`/api/orders/${orderId}/reschedule`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ new_date })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.detail || "Reschedule request failed.");
+
+                    showToast("Order rescheduled successfully. Auto-assignment triggered.");
+                    document.getElementById('reschedule-modal').classList.remove('active');
+                    document.getElementById('reschedule-form').reset();
+                    
+                    fetchOrderHistory();
+
+                } catch (e) {
+                    showToast(e.message, 'error');
+                }
+            });
+
+            // Log Out button action
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            });
+
+            // Initial fetch on page load
+            fetchOrderHistory();
+        });
+    </script>
+</body>
+</html>

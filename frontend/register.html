@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | Last-Mile Tracker</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="glass-card auth-card">
+            <div class="logo" style="justify-content: center; margin-bottom: 24px; font-size: 1.8rem;">
+                🚚 Last-Mile Delivery
+            </div>
+            
+            <h3 style="text-align: center; margin-bottom: 24px; font-weight: 500; font-size: 1.2rem;">
+                Create Your Account
+            </h3>
+
+            <div id="error-alert" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); padding: 12px; border-radius: 8px; color: #f87171; font-size: 0.9rem; margin-bottom: 20px; text-align: center;">
+            </div>
+
+            <div id="success-alert" style="display: none; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); padding: 12px; border-radius: 8px; color: #34d399; font-size: 0.9rem; margin-bottom: 20px; text-align: center;">
+            </div>
+
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="username">Username / Full Name</label>
+                    <input type="text" id="username" required placeholder="John Doe" minlength="3">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" required placeholder="john@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password (min 6 characters)</label>
+                    <input type="password" id="password" required placeholder="••••••••" minlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="role">Register As</label>
+                    <select id="role" required>
+                        <option value="customer" selected>Customer</option>
+                        <option value="agent">Delivery Agent</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                    Register
+                </button>
+            </form>
+
+            <div style="text-align: center; margin-top: 24px; font-size: 0.9rem; color: var(--text-secondary);">
+                Already have an account? <a href="login.html" style="color: var(--color-accent); text-decoration: none; font-weight: 500;">Log In here</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const registerForm = document.getElementById('register-form');
+            const errorAlert = document.getElementById('error-alert');
+            const successAlert = document.getElementById('success-alert');
+
+            registerForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                errorAlert.style.display = 'none';
+                successAlert.style.display = 'none';
+
+                const username = document.getElementById('username').value;
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const role = document.getElementById('role').value;
+
+                try {
+                    const response = await fetch('/api/auth/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ username, email, password, role })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        let errorMsg = 'Registration failed.';
+                        if (data && data.detail) {
+                            if (typeof data.detail === 'string') {
+                                errorMsg = data.detail;
+                            } else if (Array.isArray(data.detail)) {
+                                errorMsg = data.detail.map(d => d.msg).join(', ');
+                            } else {
+                                errorMsg = JSON.stringify(data.detail);
+                            }
+                        }
+                        throw new Error(errorMsg);
+                    }
+
+                    successAlert.textContent = "Registration successful! Redirecting to login...";
+                    successAlert.style.display = 'block';
+                    registerForm.reset();
+
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+
+                } catch (err) {
+                    errorAlert.textContent = err.message;
+                    errorAlert.style.display = 'block';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
